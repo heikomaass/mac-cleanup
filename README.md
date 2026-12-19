@@ -65,7 +65,8 @@ Tage und prüfe, ob alles noch läuft.
   geändert, bleibt er liegen.
 - Die *Local History* von JetBrains bleibt erhalten.
 
-Weitere Namen lassen sich im Script unter `PROTECTED_WORDS` dauerhaft schützen.
+Weitere Namen lassen sich in `cleanup/config.py` unter `PROTECTED_WORDS` für App-Reste und
+alte Caches dauerhaft schützen. Für Protokolle und Autostart-Einträge dient `--exclude`.
 
 ## Grenzen
 
@@ -75,6 +76,21 @@ Weitere Namen lassen sich im Script unter `PROTECTED_WORDS` dauerhaft schützen.
 - Systemweite Dateien in `/Library` und App-Container (`~/Library/Containers`) werden
   nicht aufgeräumt.
 - Entwickler-Caches werden übersprungen, solange das zugehörige Programm läuft.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `mac_cleanup.py` | Startdatei |
+| `cleanup/cli.py` | Optionen und Ablauf |
+| `cleanup/ui.py` | Übersicht und Rückfragen |
+| `cleanup/cleaner.py` | Suche, Sicherheitsprüfung, Verschieben in den Papierkorb |
+| `cleanup/installed.py` | erkennt installierte Apps und Plugins |
+| `cleanup/config.py` | Schutzlisten und feste Werte |
+| `cleanup/models.py` | Datentypen |
+| `cleanup/util.py` | kleine Helfer |
+
+`mac_cleanup.py` und der Ordner `cleanup` müssen zusammenbleiben.
 
 ## Tests
 

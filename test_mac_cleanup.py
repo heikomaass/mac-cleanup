@@ -7,11 +7,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import mac_cleanup as mc
+from cleanup import cleaner as cleaner_module
+from cleanup.cleaner import Cleaner
+from cleanup.config import DAY
+from cleanup.installed import Installed
 
 
 def fake_installed(reliable=True):
-    i = mc.Installed.__new__(mc.Installed)
+    i = Installed.__new__(Installed)
     i.ids = {"com.google.chrome", "com.electron.dockerdesktop"}
     i.vendors = {"com.google", "com.electron"}
     i.names = {"signal"}
@@ -25,7 +28,7 @@ class CleanupTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
         self.lib = self.home / "Library"
-        p = mock.patch.object(mc, "running", return_value=False)
+        p = mock.patch.object(cleaner_module, "running", return_value=False)
         p.start()
         self.addCleanup(p.stop)
 
@@ -33,7 +36,7 @@ class CleanupTest(unittest.TestCase):
         p = self.home / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
-        t = time.time() - age * mc.DAY
+        t = time.time() - age * DAY
         for q in [p, *p.parents]:
             if q == self.home:
                 break
@@ -41,7 +44,7 @@ class CleanupTest(unittest.TestCase):
         return p
 
     def cleaner(self, **kw):
-        return mc.Cleaner(self.home, kw.pop("installed", fake_installed()), **kw)
+        return Cleaner(self.home, kw.pop("installed", fake_installed()), **kw)
 
     def found(self, **kw):
         return {str(i.path.relative_to(self.home))
@@ -106,7 +109,7 @@ class CleanupTest(unittest.TestCase):
         c = self.cleaner()
         item = c.scan()[0].items[0]
         self.put("Library/Caches/us.zoom.xos/neu", age=0)
-        with mock.patch.object(mc.subprocess, "run") as run:
+        with mock.patch.object(cleaner_module.subprocess, "run") as run:
             self.assertIn("verändert", c.trash(item))
             run.assert_not_called()
 
