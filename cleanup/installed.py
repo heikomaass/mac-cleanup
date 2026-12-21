@@ -61,7 +61,8 @@ class Installed:
             # Verlinkte Bundles (z. B. Steam-Spiele) direkt auswerten.
             for d in dirs:
                 p = Path(base, d)
-                if p.is_symlink() and d.lower().endswith(BUNDLE_EXT):
+                # os.path.islink wirft bei fehlenden Rechten keinen Fehler, Path.is_symlink schon.
+                if d.lower().endswith(BUNDLE_EXT) and os.path.islink(p):
                     self._add_bundle(p)
 
     def _add_bundle(self, path):

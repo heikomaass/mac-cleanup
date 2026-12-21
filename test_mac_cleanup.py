@@ -113,6 +113,36 @@ class CleanupTest(unittest.TestCase):
             self.assertIn("verändert", c.trash(item))
             run.assert_not_called()
 
+    def lock(self, folder):
+        """Ordner lässt sich auflisten, sein Inhalt aber nicht abfragen (r ohne x)."""
+        folder.chmod(0o444)
+        self.addCleanup(folder.chmod, 0o755)
+
+    @unittest.skipIf(os.geteuid() == 0, "root darf alles lesen")
+    def test_installed_scan_survives_permission_errors(self):
+        for name, reliable in (("Application Support", True), ("Applications", False)):
+            root = self.home / name
+            self.put(f"{name}/Gesperrt/Version1/a")
+            self.put(f"{name}/Offen/Foo.app/Contents/Info.plist",
+                     data=plistlib.dumps({"CFBundleIdentifier": "com.foo.Bar"}))
+            self.lock(root / "Gesperrt")
+            i = Installed.__new__(Installed)
+            i.ids, i.names, i.app_count, i.reliable = set(), set(), 0, True
+            i._scan(root)
+            self.assertEqual(i.ids, {"com.foo.bar"})
+            self.assertEqual(i.reliable, reliable, name)
+
+    @unittest.skipIf(os.geteuid() == 0, "root darf alles lesen")
+    def test_cleaner_survives_permission_errors(self):
+        for rel in ("Library/Caches/JetBrains/Idea1/a", "Library/Logs/Zu/Sub/a",
+                    "Library/LaunchAgents/a.plist", ".npm/_cacache/a"):
+            self.put(rel)
+        self.put("Library/Preferences/us.zoom.xos.plist")
+        for rel in ("Library/Caches/JetBrains", "Library/Logs/Zu", "Library/LaunchAgents", ".npm"):
+            self.lock(self.home / rel)
+        self.assertEqual(self.found(), {"Library/Preferences/us.zoom.xos.plist"})
+        self.assertFalse(self.cleaner().safe(self.lib / "Logs/Zu/Sub"))
+
 
 if __name__ == "__main__":
     unittest.main()

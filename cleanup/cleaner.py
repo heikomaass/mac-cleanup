@@ -32,8 +32,11 @@ class Cleaner:
     def safe(self, path):
         """Letzte Schranke: gilt beim Suchen und direkt vor dem Verschieben."""
         path = Path(path)
-        if ".." in path.parts or path.is_symlink():
-            return False
+        try:
+            if ".." in path.parts or path.is_symlink():
+                return False
+        except OSError:
+            return False  # nicht prüfbar, z. B. fehlende Rechte
         if Path(os.path.realpath(path.parent)) != path.parent:
             return False  # ein Symlink im Pfad führt woanders hin
         if path not in self.allowed_exact and not any(r in path.parents for r in self.allowed_roots):
@@ -82,7 +85,7 @@ class Cleaner:
             (self.home / ".cache/uv", "Python-Pakete (uv)", r"(^|/)uvx?( |$)"),
             (self.home / ".gradle/caches", "Gradle-Abhängigkeiten", r"[Gg]radle"),
         ):
-            if not path.is_dir():
+            if not os.path.isdir(path):  # wirft anders als Path.is_dir nie PermissionError
                 continue
             if running(proc):
                 self.notes.append(f"{why}: übersprungen, das Programm läuft gerade.")
@@ -99,7 +102,7 @@ class Cleaner:
                 continue
             if low == "jetbrains":
                 # LocalHistory ist kein Cache, sondern der lokale Änderungsverlauf.
-                parts = [q for ide in self.entries(p) if ide.is_dir() and not ide.is_symlink()
+                parts = [q for ide in self.entries(p) if os.path.isdir(ide) and not os.path.islink(ide)
                          for q in self.entries(ide) if q.name != "LocalHistory"]
             else:
                 parts = [p]
@@ -116,7 +119,7 @@ class Cleaner:
             item = self.make(p, "altes Protokoll", self.log_days)
             if item:
                 found.append(item)
-            elif p.is_dir() and self.safe(p) and p not in self.claimed:
+            elif os.path.isdir(p) and self.safe(p) and p not in self.claimed:
                 found += self.old_logs(p)
         return found
 
